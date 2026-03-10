@@ -1,0 +1,5 @@
+{
+  "name": "AI Face & Emotion Scanner",
+  "description": "A real-time face detection, landmark drawing, and emotion analysis demo.",
+  "requestFramePermissions": ["camera"]
+}
