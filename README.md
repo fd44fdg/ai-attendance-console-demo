@@ -1,20 +1,73 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 基于视觉识别的自动化考勤系统
 
-# Run and deploy your AI Studio app
+一个用于面试展示的 AI 考勤终端前端原型，聚焦于人脸检测可视化、面部轮廓 UI、情绪趋势曲线 UI 和考勤态势面板展示。
 
-This contains everything you need to run your app locally.
+![项目展示图](./preview.png)
 
-View your app in AI Studio: https://ai.studio/apps/a4df02a7-3e9b-45cd-873c-08186c0cf71c
+## 项目简介
 
-## Run Locally
+该项目围绕 `Python / OpenCV / Flask / MySQL / Docker` 的完整考勤系统方案进行前端终端展示设计，当前仓库提供的是识别端原型页面，用于演示：
 
-**Prerequisites:**  Node.js
+- 基于摄像头的视频流接入
+- 基于 `face-api` 的人脸检测与关键点轮廓绘制
+- 情绪状态采样与趋势曲线展示
+- 识别置信度、活体评分、最近识别时间等态势信息展示
+- 面向后端 RESTful API 的考勤业务可视化入口
 
+## 适合面试展示的点
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- 面部轮廓 UI 不是默认 demo 叠层，而是手动绘制下颌线、眉眼、鼻梁、嘴部和关键点
+- 情绪曲线 UI 具备实时采样能力，可展示识别过程中的状态变化
+- 页面风格贴近“考勤识别终端”，适合放入作品集或 GitHub 仓库首页
+- 项目结构清晰，可继续扩展到 Flask 接口、MySQL 入库和 Docker 部署说明
+
+## 技术栈
+
+- 前端：React 19、TypeScript、Vite
+- 视觉识别：`@vladmandic/face-api`
+- UI：原生 CSS、自定义 Canvas 绘制、Lucide Icons
+- 目标后端架构说明：Python、OpenCV、Flask、MySQL、Docker
+
+## 当前已实现
+
+- 实时摄像头接入
+- 人脸框与面部轮廓绘制
+- 表情识别状态映射
+- 情绪曲线面板
+- 识别置信度与活体评分展示
+- 展示页响应式布局
+
+## 本地运行
+
+```bash
+npm install
+npm run dev
+```
+
+默认访问：
+
+```text
+http://localhost:3000
+```
+
+## 使用说明
+
+- 首次进入页面时需要允许浏览器访问摄像头
+- 模型文件通过 CDN 加载，首次使用需要网络连接
+- 建议优先使用 Chrome 进行展示，弱光环境下识别稳定性会下降
+
+## 面试介绍建议
+
+你可以按下面的方式介绍这个项目：
+
+1. 这是一个基于视觉识别的自动化考勤系统前端识别终端原型。
+2. 我主要负责识别端 UI 设计、轮廓绘制、情绪趋势展示和后端接口对接预留。
+3. 整体方案可扩展到 OpenCV 人脸识别、Flask RESTful API、MySQL 考勤记录管理，以及 Docker 容器化部署。
+
+## 后续可扩展方向
+
+- 对接 Flask 签到/签退接口
+- 增加员工姓名、工号、签到结果面板
+- 补充考勤记录查询页
+- 增加 Docker Compose 部署说明
+- 增加系统架构图与接口文档

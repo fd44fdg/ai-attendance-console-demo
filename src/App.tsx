@@ -23,6 +23,7 @@ const EMOTION_KEYS = ['happy', 'neutral', 'surprised', 'sad'] as const;
 
 type Status = 'loading_models' | 'starting_camera' | 'scanning' | 'error';
 type EmotionKey = (typeof EMOTION_KEYS)[number];
+type EmotionSeries = Record<EmotionKey, number>;
 type EmotionSnapshot = Record<EmotionKey, number> & { time: string };
 type ExpressionLike = Partial<Record<EmotionKey | 'angry' | 'fearful' | 'disgusted', number>>;
 type Metrics = {
@@ -46,6 +47,20 @@ const chartColors: Record<EmotionKey, string> = {
   neutral: '#6ee7f9',
   surprised: '#fde047',
   sad: '#7c83ff',
+};
+
+const emotionLabels: Record<EmotionKey, string> = {
+  happy: '愉悦',
+  neutral: '平静',
+  surprised: '警觉',
+  sad: '疲惫',
+};
+
+const emptyEmotionProfile: EmotionSeries = {
+  happy: 0,
+  neutral: 0,
+  surprised: 0,
+  sad: 0,
 };
 
 function clamp(value: number, min = 0, max = 1) {
@@ -95,6 +110,45 @@ function normalizeExpressions(expressions?: ExpressionLike) {
 
   (Object.keys(normalized) as EmotionKey[]).forEach((key) => {
     normalized[key] = normalized[key] / total;
+  });
+
+  return normalized;
+}
+
+function buildDisplayEmotionProfile(expressions?: ExpressionLike): EmotionSeries {
+  const positive = clamp(expressions?.happy ?? 0);
+  const neutral = clamp(expressions?.neutral ?? 0);
+  const alert = clamp(
+    (expressions?.surprised ?? 0) +
+      ((expressions?.angry ?? 0) * 0.45) +
+      ((expressions?.fearful ?? 0) * 0.35),
+  );
+  const fatigue = clamp(
+    (expressions?.sad ?? 0) +
+      ((expressions?.fearful ?? 0) * 0.2) +
+      ((expressions?.disgusted ?? 0) * 0.45),
+  );
+
+  const merged: EmotionSeries = {
+    happy: positive,
+    neutral: neutral * 0.88,
+    surprised: alert,
+    sad: fatigue,
+  };
+
+  const total = Object.values(merged).reduce((sum, value) => sum + value, 0);
+  if (total <= 0.001) {
+    return { ...emptyEmotionProfile, neutral: 1 };
+  }
+
+  const normalized = { ...merged } as EmotionSeries;
+  (Object.keys(normalized) as EmotionKey[]).forEach((key) => {
+    normalized[key] = Math.pow(normalized[key] / total, 0.82);
+  });
+
+  const adjustedTotal = Object.values(normalized).reduce((sum, value) => sum + value, 0) || 1;
+  (Object.keys(normalized) as EmotionKey[]).forEach((key) => {
+    normalized[key] = normalized[key] / adjustedTotal;
   });
 
   return normalized;
@@ -212,6 +266,7 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState('');
   const [metrics, setMetrics] = useState<Metrics>(initialMetrics);
   const [history, setHistory] = useState<EmotionSnapshot[]>([]);
+  const [emotionProfile, setEmotionProfile] = useState<EmotionSeries>(emptyEmotionProfile);
   const [clock, setClock] = useState(() => formatTime());
   const [detectorHint, setDetectorHint] = useState('等待视频流初始化');
 
@@ -365,15 +420,17 @@ export default function App() {
 
       const primaryFace = detections[0];
       if (primaryFace) {
-        const expressionValues = normalizeExpressions(primaryFace.expressions as unknown as ExpressionLike);
+        const rawExpressionValues = normalizeExpressions(primaryFace.expressions as unknown as ExpressionLike);
+        const expressionValues = buildDisplayEmotionProfile(primaryFace.expressions as unknown as ExpressionLike);
         const dominant = getDominantEmotion(expressionValues);
         const detectionScore = clamp(primaryFace.detection.score ?? 0);
         const liveness = clamp(
           (detectionScore * 0.45) +
-            (expressionValues.happy * 0.2) +
-            (expressionValues.surprised * 0.15) +
-            (expressionValues.neutral * 0.2),
+            (rawExpressionValues.happy * 0.2) +
+            (rawExpressionValues.surprised * 0.15) +
+            (rawExpressionValues.neutral * 0.2),
         );
+        setEmotionProfile(expressionValues);
 
         setMetrics({
           dominantEmotion: dominant.label,
@@ -407,6 +464,7 @@ export default function App() {
             faceCount: 0,
             liveness: 0,
           }));
+          setEmotionProfile(emptyEmotionProfile);
           setDetectorHint('未检测到人脸，请正对镜头并提高环境光照');
         }
       }
@@ -419,8 +477,6 @@ export default function App() {
 
     scheduleNextDetection();
   };
-
-  const latestHistory = history[history.length - 1];
 
   return (
     <div className="app-shell">
@@ -570,8 +626,8 @@ export default function App() {
               {EMOTION_KEYS.map((key) => (
                 <div key={key} className="legend-item">
                   <span className="legend-dot" style={{ backgroundColor: chartColors[key] }} />
-                  <span>{key}</span>
-                  <strong>{(((latestHistory?.[key] ?? 0) as number) * 100).toFixed(0)}%</strong>
+                  <span>{emotionLabels[key]}</span>
+                  <strong>{(emotionProfile[key] * 100).toFixed(0)}%</strong>
                 </div>
               ))}
             </div>
